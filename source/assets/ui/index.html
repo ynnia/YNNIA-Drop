@@ -376,7 +376,7 @@ function drawSet(){
   $('#p-set').innerHTML=`<h1>الإعدادات</h1>
   <h2>التنزيل</h2><div class="opt">${se('quick','جودة "تنزيل فوري"',PRE,'لزر المشاركة السريع والقوائم')}
   <div class="f"><span>المجلد<br><span class="mu sm">داخل <span class="n">Download</span></span></span><input type="text" data-s="dir" value="${esc(S.dir)}" dir="ltr" aria-label="المجلد"></div>
-  ${se('par','تنزيلات بنفس الوقت',[1,2,3,4,5].map(x=>[x,x]))}${se('frag','اتصالات لكل ملف',[1,2,4,8,12].map(x=>[x,x]),'أكتر = أسرع، بس بعض المواقع بتحد')}
+  ${se('par','تنزيلات بنفس الوقت',[1,2,3,4,5,6,7,8,9,10].map(x=>[x,x]))}${se('frag','اتصالات لكل ملف',[1,2,4,8,12].map(x=>[x,x]),'أكتر = أسرع، بس بعض المواقع بتحد')}
   ${se('rate','حد السرعة',[[0,'بدون حد'],[512,'0.5 MB/s'],[1024,'1 MB/s'],[3072,'3 MB/s'],[8192,'8 MB/s']])}${sw('wifi','Wi-Fi فقط')}
   <div class="f"><span>Proxy<br><span class="mu sm">اختياري، متل <span class="n">socks5://host:port</span></span></span><input type="text" data-s="proxy" value="${esc(S.proxy)}" dir="ltr" aria-label="Proxy"></div></div>
   <h2>المتابعة</h2><div class="opt">${watch.map((w,n)=>`<div class="f"><span style="min-width:0"><span class="ttl" style="-webkit-line-clamp:1" dir="auto">${esc(w.title)}</span><span class="mu sm">${(PRE.find(p=>p[0]===w.pre)||['',''])[1]}${w.bad?' · آخر فحص ما زبط':''}</span></span><button class="btn sml alt" data-unw="${n}">إلغاء</button></div>`).join('')||'<div class="f"><span class="mu sm">حط رابط قناة أو قائمة، واضغط "تابع الجديد"، وكل فيديو جديد بينزل لحاله.</span></div>'}
