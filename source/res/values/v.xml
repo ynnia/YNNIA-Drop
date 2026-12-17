@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">YNNIA Drop</string>
+    <string name="share">اختر الجودة · YNNIA</string>
+    <string name="quick">تنزيل فوري · YNNIA</string>
+    <color name="bg">#16191A</color>
+    <color name="icbg">#F5F8F5</color>
+    <style name="Main" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:colorAccent">#2FA36B</item>
+    </style>
+    <style name="Sheet" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:colorAccent">#2FA36B</item>
+    </style>
+    <style name="Login" parent="@android:style/Theme.Material">
+        <item name="android:colorPrimary">#1E2223</item>
+        <item name="android:colorPrimaryDark">@color/bg</item>
+        <item name="android:colorAccent">#2FA36B</item>
+    </style>
+</resources>

@@ -1,0 +1,33 @@
+name: License
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "activate = تفعيل جهاز / release = تحرير اللايسنس"
+        type: choice
+        options: [activate, release]
+      slot:
+        description: "رقم اللايسنس"
+        type: choice
+        options: ["1", "2", "3"]
+      device:
+        description: "رقم الجهاز (للتفعيل فقط)"
+        required: false
+permissions:
+  contents: write
+concurrency: license
+jobs:
+  license:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/license.py
+        env:
+          ACTION: ${{ inputs.action }}
+          SLOT: ${{ inputs.slot }}
+          DEVICE: ${{ inputs.device }}
+      - run: |
+          git config user.name "license-bot"
+          git config user.email "license-bot@users.noreply.github.com"
+          git add licenses.json
+          git diff --cached --quiet || { git commit -m "Update licence"; git push; }

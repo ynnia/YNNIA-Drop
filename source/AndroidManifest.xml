@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ynnia.drop">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <application android:name=".App" android:label="@string/app" android:icon="@mipmap/ic" android:theme="@style/Main"
+        android:allowBackup="false" android:extractNativeLibs="true" android:usesCleartextTraffic="true"
+        android:hardwareAccelerated="true" android:largeHeap="true" android:supportsRtl="true">
+        <activity android:name=".MainActivity" android:launchMode="singleTask" android:exported="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|layoutDirection|locale|fontScale"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".ShareActivity" android:label="@string/share" android:theme="@style/Sheet" android:exported="true"
+            android:excludeFromRecents="true" android:taskAffinity=""
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|layoutDirection|locale|fontScale">
+            <intent-filter android:label="@string/share">
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
+        <activity-alias android:name=".Quick" android:targetActivity=".ShareActivity" android:label="@string/quick" android:exported="true">
+            <intent-filter android:label="@string/quick">
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity-alias>
+        <activity android:name=".LoginActivity" android:exported="false" android:theme="@style/Login"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode"/>
+        <receiver android:name=".Installer" android:exported="false"/>
+        <service android:name=".DownloadService" android:exported="false"/>
+    </application>
+</manifest>

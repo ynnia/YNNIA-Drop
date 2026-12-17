@@ -1,0 +1,5 @@
+*.keystore
+*.apk
+cache/
+dist/
+__pycache__/
