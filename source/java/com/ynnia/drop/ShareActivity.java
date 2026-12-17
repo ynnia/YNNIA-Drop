@@ -21,6 +21,10 @@ public class ShareActivity extends Screen {
         return t == null ? "" : t.toString();
     }
 
+    static void open(android.content.Context c, String url) {
+        c.startActivity(new Intent(c, ShareActivity.class).putExtra(Intent.EXTRA_TEXT, url));
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         boolean quick = getIntent().getComponent() != null && getIntent().getComponent().getClassName().endsWith("Quick");

@@ -36,8 +36,8 @@ public class DownloadService extends Service {
     public void onCreate() {
         super.onCreate();
         me = this;
-        channel("run", "التنزيلات الجارية", 2);
-        channel("end", "انتهاء التنزيل", 3);
+        channel(this, "run", "التنزيلات الجارية", 2);
+        channel(this, "end", "انتهاء التنزيل", 3);
         startForeground(1, build());
         cpu = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ynniadrop:dl");
         cpu.acquire();
@@ -64,19 +64,19 @@ public class DownloadService extends Service {
     }
 
     // Channels arrived in Android 8; this project compiles against the Android 6 platform, hence reflection.
-    private void channel(String id, String name, int importance) {
+    static void channel(Service sv, String id, String name, int importance) {
         if (Build.VERSION.SDK_INT < 26) return;
         try {
             Class<?> c = Class.forName("android.app.NotificationChannel");
             Object ch = c.getConstructor(String.class, CharSequence.class, int.class).newInstance(id, name, importance);
             c.getMethod("setShowBadge", boolean.class).invoke(ch, false);
-            NotificationManager.class.getMethod("createNotificationChannel", c).invoke(getSystemService(NOTIFICATION_SERVICE), ch);
+            NotificationManager.class.getMethod("createNotificationChannel", c).invoke(sv.getSystemService(NOTIFICATION_SERVICE), ch);
         } catch (Exception e) {
             Engine.log("channel: " + e);
         }
     }
 
-    private static Notification.Builder builder(Context c, String ch) {
+    static Notification.Builder builder(Context c, String ch) {
         if (Build.VERSION.SDK_INT >= 26) try {
             return Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, ch);
         } catch (Exception ignored) {
@@ -84,7 +84,7 @@ public class DownloadService extends Service {
         return new Notification.Builder(c);
     }
 
-    private static PendingIntent home() {
+    static PendingIntent home() {
         return PendingIntent.getActivity(App.me, 0, new Intent(App.me, MainActivity.class).putExtra("tab", "jobs")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
@@ -100,7 +100,7 @@ public class DownloadService extends Service {
         Notification.Builder b = builder(this, "run").setSmallIcon(R.drawable.ic_n).setOngoing(true).setOnlyAlertOnce(true)
                 .setColor(0xFF2FA36B).setShowWhen(false).setContentIntent(home());
         if (j == null) {
-            b.setContentTitle(Jobs.netOk() ? "عم نجهّز التنزيل…" : "بانتظار Wi-Fi").setProgress(0, 0, Jobs.netOk());
+            b.setContentTitle(Watch.active ? "عم نشوف جديد القنوات" : Jobs.netOk() ? "عم نجهّز التنزيل…" : "بانتظار Wi-Fi").setProgress(0, 0, Jobs.netOk());
         } else {
             long got = j.optLong("got"), tot = j.optLong("total");
             int more = Jobs.count("run") + Jobs.count("queue") - 1;

@@ -66,6 +66,8 @@ def base_opts(tag):
         'cachedir': CFG.get('cache'), 'noplaylist': True, 'updatetime': False,
         'format_sort_force': False,
     }
+    if CFG.get('proxy'):
+        o['proxy'] = CFG['proxy']
     if CFG.get('ffmpeg'):
         o['ffmpeg_location'] = CFG['ffmpeg']
     if CFG.get('qjs'):
@@ -273,7 +275,8 @@ def describe(i):
             audio.append({'id': None, 'codec': 'M4A', 'abr': 0, 'size': 0, 'approx': True, 'conv': 'best'})
         for k in (320, 192, 128):
             audio.append({'id': None, 'codec': 'MP3', 'abr': k, 'size': int(k * 125 * dur), 'approx': True, 'conv': 'mp3'})
-    return {'video': video, 'all': sorted(every, key=order), 'audio': audio, 'subs': subs_of(i),
+    chaps = [{'t': c.get('title') or '', 's': c.get('start_time') or 0, 'e': c.get('end_time') or 0} for c in i.get('chapters') or []][:200]
+    return {'chapters': chaps, 'video': video, 'all': sorted(every, key=order), 'audio': audio, 'subs': subs_of(i),
             'tracks': list(tracks.values()) if len(tracks) > 1 else []}
 
 
@@ -286,6 +289,8 @@ def analyze(req):
              noplaylist=not req.get('playlist'))
     if not re.match(r'https?://', url):
         url = f'ytsearch20:{url}'
+    if re.match(r'https?://(www\.|m\.)?youtube\.com/(@[^/?#]+|(channel|c|user)/[^/?#]+)/?([?#].*)?$', url):
+        url = re.sub(r'[?#].*$', '', url).rstrip('/') + '/videos'      # a bare channel link lists its tabs, not its videos
     try:
         with yt_dlp.YoutubeDL(o) as ydl:
             info = ydl.extract_info(url, download=False)
@@ -372,7 +377,89 @@ def fmt_for(job):
     return spec, {'format_sort': sort}
 
 
+def ff(*a):
+    import subprocess
+    r = subprocess.run([CFG['ffmpeg'], '-y', '-v', 'error', *a], stdin=subprocess.DEVNULL, capture_output=True)
+    if r.returncode:
+        raise Exception('ffmpeg: ' + r.stderr.decode(errors='replace')[-300:])
+
+
+def convert(job):
+    """Turns a finished video on the phone into an MP3 next to it."""
+    try:
+        os.makedirs(job['tmp'], exist_ok=True)
+        emit(t='stage', s='ExtractAudio')
+        t = os.path.join(job['tmp'], 'a.mp3')
+        ff('-i', job['src'], '-vn', '-c:a', 'libmp3lame', '-b:a', '192k', t)
+        stem = re.sub(r'( \[\d+p\])?\.\w+$', '', os.path.basename(job['src']))
+        dst = unique(job['out'], stem, 'mp3')
+        size = os.path.getsize(t)
+        place(t, dst)
+        shutil.rmtree(job['tmp'], ignore_errors=True)
+        emit(t='done', path=dst, size=size, ext='mp3')
+    except BaseException as e:
+        traceback.print_exc()
+        emit(t='err', code=classify(clean(e)), msg=clean(e))
+
+
+def stem_for(job, i, s):
+    from yt_dlp.utils import sanitize_filename
+    title = job.get('title') or i.get('title') or 'media'
+    who = i.get('uploader') or i.get('channel')
+    if s.get('tpl') == 'ch' and who and not title.startswith(who):
+        title = f'{who} - {title}'
+    title = sanitize_filename(title).replace('\n', ' ').strip(' .')
+    while len(title.encode()) > 170:
+        title = title[:-1]
+    return title or 'media'
+
+
+def folder_for(job, i, s):
+    out = job['out']
+    if s.get('bysite') and i.get('extractor_key'):
+        out = os.path.join(out, re.sub(r'\W', '', i['extractor_key']) or 'Other')
+    os.makedirs(out, exist_ok=True)
+    return out
+
+
+def extras(job):
+    """Only the cover picture, or only the subtitles."""
+    import yt_dlp
+    o, s, tmp = base_opts('d' + str(job['id'])), job.get('opts') or {}, job['tmp']
+    os.makedirs(tmp, exist_ok=True)
+    try:
+        if job['kind'] == 'subs':
+            o.update(skip_download=True, writesubtitles=True, writeautomaticsub=True, subtitleslangs=job['subs'], subtitlesformat='srt/vtt/best',
+                     outtmpl={'default': os.path.join(tmp, 'media.%(ext)s')}, ignore_no_formats_error=True)
+        with yt_dlp.YoutubeDL(o) as ydl:
+            i = ydl.extract_info(job['url'], download=job['kind'] == 'subs')
+            emit(t='meta', title=i.get('title') or '', thumb=thumb_of(i), dur=0, res=0)
+            if job['kind'] == 'thumb':
+                raw = os.path.join(tmp, 'media.raw')
+                with open(raw, 'wb') as f:
+                    f.write(ydl.urlopen(job.get('thumb') or thumb_of(i)).read())
+        c = [x for x in os.listdir(tmp) if x.startswith('media.') and not x.endswith('.srt')]
+        want = 'jpg' if job['kind'] == 'thumb' else 'srt'
+        for x in c:
+            ff('-i', os.path.join(tmp, x), *(['-q:v', '2'] if want == 'jpg' else []), os.path.join(tmp, 'media.x.' + want))
+        c = [x for x in os.listdir(tmp) if x.endswith('.' + want)]
+        if not c:
+            raise Exception('No video found')
+        src = os.path.join(tmp, c[0])
+        dst, size = unique(folder_for(job, i, s), stem_for(job, i, s), want), os.path.getsize(src)
+        place(src, dst)
+        shutil.rmtree(tmp, ignore_errors=True)
+        emit(t='done', path=dst, size=size, ext=want)
+    except BaseException as e:
+        traceback.print_exc()
+        emit(t='err', code=classify(clean(e)), msg=clean(e))
+
+
 def download(job):
+    if job['kind'] == 'conv':
+        return convert(job)
+    if job['kind'] in ('thumb', 'subs'):
+        return extras(job)
     import yt_dlp
     from yt_dlp.utils import sanitize_filename, download_range_func
     o = base_opts('d' + str(job['id']))
@@ -436,7 +523,10 @@ def download(job):
         o['writethumbnail'] = True
         pps.append({'key': 'FFmpegThumbnailsConvertor', 'format': 'jpg', 'when': 'before_dl'})
         pps.append({'key': 'EmbedThumbnail', 'already_have_thumbnail': False})
-    o.update(extra, format=spec, outtmpl={'default': os.path.join(tmp, 'media.%(ext)s')}, postprocessors=pps,
+    if job.get('split'):
+        pps.append({'key': 'FFmpegSplitChapters', 'force_keyframes': False})
+    o.update(extra, format=spec, outtmpl={'default': os.path.join(tmp, 'media.%(ext)s'),
+                                          'chapter': os.path.join(tmp, 'ch', '%(section_number)03d - %(section_title).90B.%(ext)s')}, postprocessors=pps,
              progress_hooks=[hook], postprocessor_hooks=[pp], continuedl=True, overwrites=None,
              merge_output_format='mp4/mkv' if job['kind'] == 'video' else None,
              concurrent_fragment_downloads=int(s.get('frag') or 4), ignoreerrors=False)
@@ -474,15 +564,25 @@ def download(job):
                 raise Exception('No video found')
             src = max(c, key=os.path.getsize)
         i = st['info']
-        title = job.get('title') or i.get('title') or 'media'
-        title = sanitize_filename(title).replace('\n', ' ').strip(' .')
-        while len(title.encode()) > 170:
-            title = title[:-1]
+        title, out = stem_for(job, i, s), folder_for(job, i, s)
+        chd = os.path.join(tmp, 'ch')
+        if os.path.isdir(chd) and os.listdir(chd):
+            names, folder = sorted(os.listdir(chd)), os.path.join(out, title)
+            os.makedirs(folder, exist_ok=True)
+            files, size = [], 0
+            for x in names:
+                size += os.path.getsize(os.path.join(chd, x))
+                stem, ext = os.path.splitext(x)
+                files.append(unique(folder, stem, ext[1:]))
+                place(os.path.join(chd, x), files[-1])
+            shutil.rmtree(tmp, ignore_errors=True)
+            emit(t='done', path=files[0], files=files, size=size, ext=files[0].rsplit('.', 1)[-1])
+            return
         tagq = ''
         if job['kind'] == 'video' and res_of(i):
             tagq = f' [{res_of(i)}p]'
         ext = src.rsplit('.', 1)[-1]
-        dst = unique(job['out'], (title or 'media') + tagq + (' (clip)' if job.get('trim') else ''), ext)
+        dst = unique(out, title + tagq + (' (clip)' if job.get('trim') else ''), ext)
         size = os.path.getsize(src)
         place(src, dst)
         if s.get('srt'):

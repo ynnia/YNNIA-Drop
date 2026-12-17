@@ -183,7 +183,8 @@ abstract class Screen extends Activity implements Hub.Sink {
         public String boot() {
             JSONObject o = Hub.ev("boot", "sheet", sheet(), "shared", shared(), "settings", App.settings(), "jobs", Jobs.list(),
                     "state", Engine.state, "ver", Engine.ver, "pct", Engine.pct, "tab", String.valueOf(getIntent().getStringExtra("tab")),
-                    "sites", sites(), "lic", License.info(), "app", Updater.info());
+                    "sites", sites(), "lic", License.info(), "app", Updater.info(),
+                    "watch", Watch.list(), "music", MusicService.info());
             synchronized (Jobs.class) {
                 return o.toString();
             }
@@ -238,7 +239,17 @@ abstract class Screen extends Activity implements Hub.Sink {
         else if ("enqueue".equals(m)) enqueue(a.getJSONArray("jobs"));
         else if ("act".equals(m)) {
             String k = a.getString("a");
-            if ("open".equals(k) || "share".equals(k)) {
+            int id = a.getInt("id");
+            if ("hide".equals(k) || "unhide".equals(k)) Jobs.vault(id, "hide".equals(k));
+            else if ("mp3".equals(k)) Jobs.toMp3(id);
+            else if ("play".equals(k)) {
+                JSONObject j = Jobs.find(id);
+                String m2 = j == null ? "" : Jobs.mime(j.optString("ext"));
+                if (j == null || !new File(j.optString("path")).exists()) toast("الملف مو موجود، يمكن انحذف أو انتقل");
+                else if (m2.startsWith("audio/")) MusicService.play(id);
+                else if (m2.startsWith("video/")) startActivity(new Intent(this, PlayerActivity.class).putExtra("id", id));
+                else handle("act", new JSONObject().put("id", id).put("a", "open"));
+            } else if ("open".equals(k) || "share".equals(k)) {
                 JSONObject j = Jobs.find(a.getInt("id"));
                 Intent i = j == null ? null : Jobs.open(j, "share".equals(k));
                 if (i == null) toast("الملف مو موجود، يمكن انحذف أو انتقل");
@@ -249,14 +260,31 @@ abstract class Screen extends Activity implements Hub.Sink {
                 }
             } else Jobs.act(a.getInt("id"), k);
         } else if ("settings".equals(m)) {
+            final boolean px = !App.settings().optString("proxy").equals(a.optString("proxy"));
             App.prefs().edit().putString("s", a.toString()).commit();
+            Later.arm();
             Jobs.pump();
+            if (px) new Thread() {
+                public void run() {
+                    Engine.restart();
+                }
+            }.start();
         } else if ("update".equals(m)) Engine.update(false);
         else if ("boot".equals(m)) Engine.boot();
         else if ("license".equals(m)) License.check(a.has("code") ? a.getString("code") : null);
         else if ("appcheck".equals(m)) Updater.run(true, false);
         else if ("appget".equals(m)) Updater.run(true, true);
         else if ("appinstall".equals(m)) Updater.install();
+        else if ("browse".equals(m)) startActivity(new Intent(this, BrowserActivity.class).putExtra("url", a.optString("url")));
+        else if ("music".equals(m)) MusicService.cmd(a.getString("a"), a.optInt("to"));
+        else if ("watch".equals(m)) Watch.add(a);
+        else if ("unwatch".equals(m)) Watch.remove(a.getString("url"));
+        else if ("watchnow".equals(m)) Watch.now();
+        else if ("vault".equals(m)) {
+            Intent k = ((android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE)).createConfirmDeviceCredentialIntent("الخزنة", "أكّد هويتك لتفتحها");
+            if (k == null) toast("فعّل قفل الشاشة بالموبايل أول، لأن الخزنة بتنفتح فيه");
+            else startActivityForResult(k, 9);
+        }
         else if ("sendtext".equals(m)) startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
                 .putExtra(Intent.EXTRA_TEXT, a.getString("text")), null));
         else if ("copy".equals(m)) {
@@ -279,6 +307,17 @@ abstract class Screen extends Activity implements Hub.Sink {
             getWindow().getDecorView().setSystemUiVisibility(light ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | 0x10 : 0);
             web.setBackgroundColor(c);
         }
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent d) {
+        if (code == 9 && result == RESULT_OK) js("N.vault(true)");
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (loaded) js("N.vault(false)");
     }
 
     @Override

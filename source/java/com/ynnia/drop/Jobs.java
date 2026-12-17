@@ -38,7 +38,7 @@ final class Jobs {
             JSONArray a = new JSONArray(read(store()));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject j = a.getJSONObject(i);
-                if ("run".equals(j.optString("state")) || "queue".equals(j.optString("state"))) j.put("state", "pause");
+                if ("run".equals(j.optString("state")) || "queue".equals(j.optString("state")) && j.optLong("at") == 0) j.put("state", "pause");
                 next = Math.max(next, j.getInt("id") + 1);
                 ALL.add(j);
             }
@@ -81,9 +81,9 @@ final class Jobs {
     static synchronized boolean busy() {
         for (JSONObject j : ALL) {
             String s = j.optString("state");
-            if ("run".equals(s) || "queue".equals(s)) return true;
+            if ("run".equals(s) || "queue".equals(s) && j.optLong("at") <= System.currentTimeMillis()) return true;
         }
-        return !LIVE.isEmpty();
+        return !LIVE.isEmpty() || Watch.active;
     }
 
     static synchronized JSONObject current() {
@@ -120,7 +120,8 @@ final class Jobs {
             save();
         }
         Hub.emit(Hub.ev("jobs", "jobs", list()));
-        wake();
+        Later.arm();
+        if (busy()) wake();
     }
 
     static void wake() {
@@ -151,7 +152,7 @@ final class Jobs {
         synchronized (Jobs.class) {
             for (int i = ALL.size() - 1; i >= 0 && LIVE.size() < par; i--) {
                 JSONObject j = ALL.get(i);
-                if (!"queue".equals(j.optString("state")) || LIVE.contains(j.optInt("id"))) continue;
+                if (!"queue".equals(j.optString("state")) || LIVE.contains(j.optInt("id")) || j.optLong("at") > System.currentTimeMillis()) continue;
                 LIVE.add(j.optInt("id"));
                 put(j, "state", "run", "stage", "");
                 go.add(j);
@@ -228,7 +229,7 @@ final class Jobs {
                 } else if (done) {
                     ended = true;
                     put(j, "state", "done", "path", e.optString("path"), "size", e.optLong("size"), "ext", e.optString("ext"),
-                            "stage", "", "speed", 0, "end", System.currentTimeMillis());
+                            "files", e.optJSONArray("files"), "stage", "", "speed", 0, "end", System.currentTimeMillis());
                     scan(j);
                 } else if ("err".equals(t)) {
                     ended = true;
@@ -266,11 +267,19 @@ final class Jobs {
         if ("webm".equals(ext)) return "video/webm";
         if ("m4a".equals(ext)) return "audio/mp4";
         if ("mp3".equals(ext)) return "audio/mpeg";
+        if ("jpg".equals(ext)) return "image/jpeg";
+        if ("srt".equals(ext)) return "application/x-subrip";
         if ("opus".equals(ext) || "ogg".equals(ext)) return "audio/ogg";
         return "*/*";
     }
 
     static void scan(final JSONObject j) {
+        JSONArray f = j.optJSONArray("files");
+        if (f != null) {
+            String[] p = new String[f.length()];
+            for (int i = 0; i < p.length; i++) p[i] = f.optString(i);
+            MediaScannerConnection.scanFile(App.me, p, null, null);
+        }
         MediaScannerConnection.scanFile(App.me, new String[]{j.optString("path")}, new String[]{mime(j.optString("ext"))},
                 new MediaScannerConnection.OnScanCompletedListener() {
                     public void onScanCompleted(String path, Uri uri) {
@@ -318,7 +327,7 @@ final class Jobs {
         } else if ("resume".equals(a) && ("pause".equals(s) || "err".equals(s))) {
             if (!License.ok()) return;
             if ("err".equals(s)) put(j, "retry", true);       // re-read the page: old media links may have expired
-            put(j, "state", "queue", "msg", "", "stage", "");
+            put(j, "state", "queue", "msg", "", "stage", "", "at", 0);
             save();
             changed(j);
             wake();
@@ -333,8 +342,11 @@ final class Jobs {
             if (live) stop(id);
             else if (!"done".equals(s)) wipeTmp(j);
             if ("delete".equals(a) && "done".equals(s)) {
-                new File(j.optString("path")).delete();
-                MediaScannerConnection.scanFile(App.me, new String[]{j.optString("path")}, null, null);
+                JSONArray f = j.optJSONArray("files");
+                if (f == null) f = new JSONArray().put(j.optString("path"));
+                String[] p = new String[f.length()];
+                for (int i = 0; i < p.length; i++) new File(p[i] = f.optString(i)).delete();
+                MediaScannerConnection.scanFile(App.me, p, null, null);
             }
             save();
             Hub.emit(Hub.ev("jobs", "jobs", list()));
@@ -343,6 +355,48 @@ final class Jobs {
         }
         save();
         changed(j);
+    }
+
+    /** Moves a finished file into this app's private storage, or back to Download. */
+    static void vault(final int id, final boolean in) {
+        final JSONObject j = find(id);
+        if (j == null || !"done".equals(j.optString("state")) || j.optJSONArray("files") != null || j.optBoolean("priv") == in) return;
+        new Thread("vault") {
+            public void run() {
+                File a = new File(j.optString("path")), dir = in ? new File(App.me.getFilesDir(), "vault/" + id) : outDir(), b = new File(dir, a.getName());
+                try {
+                    dir.mkdirs();
+                    if (b.exists()) b = new File(dir, id + " " + a.getName());
+                    if (!a.renameTo(b)) {
+                        FileInputStream i = new FileInputStream(a);
+                        FileOutputStream o = new FileOutputStream(b);
+                        byte[] buf = new byte[1 << 18];
+                        int n;
+                        while ((n = i.read(buf)) > 0) o.write(buf, 0, n);
+                        o.getFD().sync();
+                        o.close();
+                        i.close();
+                        if (b.length() != a.length()) throw new Exception("copy");
+                        a.delete();
+                    }
+                    put(j, "priv", in, "path", b.getPath(), "uri", "");
+                    save();
+                    if (in) MediaScannerConnection.scanFile(App.me, new String[]{a.getPath()}, null, null);
+                    else scan(j);
+                } catch (Exception e) {
+                    if (a.exists()) b.delete();
+                    Engine.log("vault: " + e);
+                }
+                Hub.emit(Hub.ev("jobs", "jobs", list()));
+            }
+        }.start();
+    }
+
+    static void toMp3(int id) throws Exception {
+        JSONObject j = find(id);
+        if (j == null || !new File(j.optString("path")).exists()) return;
+        add(new JSONArray().put(new JSONObject().put("url", j.optString("url")).put("kind", "conv").put("src", j.optString("path"))
+                .put("title", j.optString("title")).put("thumb", j.optString("thumb")).put("dur", j.optDouble("dur", 0))));
     }
 
     static void pauseAll() {

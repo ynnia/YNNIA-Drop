@@ -96,6 +96,16 @@ nav i{position:absolute;top:2px;inset-inline-start:calc(50% + 8px);min-width:18p
 .acts .btn{flex:1}.acts .ic{background:var(--s2);width:42px;height:42px;color:var(--tx)}
 .bad{color:var(--err)}
 .empty{text-align:center;color:var(--mu);padding:70px 20px}.empty svg{width:44px;height:44px;margin:0 auto 12px}
+/* home extras, library, player */
+.chips{display:flex;gap:8px;overflow-x:auto;margin:12px -16px 0;padding:2px 16px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:7px 14px;font-size:14px;white-space:nowrap;flex:none}
+.chip.on{background:var(--soft);border-color:var(--ac);color:var(--ac2)}
+.rec{display:flex;width:100%;gap:10px;align-items:center;text-align:start;padding:9px 0;font-size:14px;border-top:1px solid var(--line)}.rec span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.find{width:100%;background:var(--s1);border:1px solid var(--line);border-radius:13px;padding:10px 14px;margin-bottom:10px;user-select:text;-webkit-user-select:text}
+.tools{display:flex;gap:8px;margin-bottom:12px;align-items:center}.tools .chips{margin:0;padding:0;flex:1}
+.f input[type=datetime-local]{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:7px 8px;direction:ltr;max-width:200px;color-scheme:dark}.light .f input[type=datetime-local]{color-scheme:light}
+#mini{background:var(--s2);padding:8px 12px 6px;display:flex;align-items:center;gap:4px}#mini .ttl{flex:1;-webkit-line-clamp:1;font-size:14px;min-width:0}#mini .ic{width:40px;height:40px;color:var(--tx)}
+#seek{width:100%;height:4px;accent-color:var(--ac2);display:block;direction:ltr;margin:0;background:var(--s2)}
 /* licence */
 .lock{max-width:420px;margin:0 auto;text-align:center}.lock .brand{display:block!important}.lock h1{font-size:22px;margin-bottom:4px}
 .lock input{width:100%;direction:ltr;text-align:center;font-size:21px;letter-spacing:2px;text-transform:uppercase;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:13px 6px;margin:18px 0 10px;user-select:text;-webkit-user-select:text}
@@ -134,6 +144,7 @@ pre{direction:ltr;text-align:left;font:11px/1.5 monospace;white-space:pre-wrap;o
   <main class="page" id="p-lock"></main>
   <main class="page" id="p-jobs"></main>
   <main class="page" id="p-set"></main>
+  <div id="mus"></div>
   <nav id="nav"></nav>
 </div>
 <div id="toast" role="status"></div>
@@ -147,7 +158,7 @@ const I={
  paste:'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M9 11h6M9 15h4"/>',go:'<path d="M19 12H5m0 0 6-6m-6 6 6 6"/>',
  share:'<circle cx="6" cy="12" r="2.500"/><circle cx="17" cy="6" r="2.500"/><circle cx="17" cy="18" r="2.500"/><path d="m8.300 10.800 6.400-3.500M8.300 13.200l6.400 3.500"/>',
  play:'<path d="M8 5v14l11-7z"/>',pause:'<path d="M8 5v14M16 5v14"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',bin:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
- chev:'<path d="m6 9 6 6 6-6"/>',ok:'<path d="m5 12 5 5 9-10"/>',flash:'<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',retry:'<path d="M5 12a7 7 0 1 0 2-5M5 4v4h4"/>'};
+ chev:'<path d="m6 9 6 6 6-6"/>',ok:'<path d="m5 12 5 5 9-10"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',prev:'<path d="M18 6v12l-9-6zM6 6v12"/>',next:'<path d="M6 6v12l9-6zM18 6v12"/>',web:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>',flash:'<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',retry:'<path d="M5 12a7 7 0 1 0 2-5M5 4v4h4"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const size=(b,ap)=>{if(!b)return'';const g=b/1073741824,m=b/1048576;return`<span class="n">${ap?'≈ ':''}${g>=1?g.toFixed(2)+' GB':m>=10?m.toFixed(0)+' MB':m.toFixed(1)+' MB'}</span>`};
 const dur=s=>{s=Math.round(s||0);if(!s)return'';const h=s/3600|0,m=(s%3600)/60|0,x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
@@ -164,10 +175,13 @@ const ERR={drm:['محتوى محمي بـ DRM','متل Netflix وSpotify. ما �
  rate:['الموقع حدّد عدد الطلبات','استنى كم دقيقة وجرّب.'],net:['مشكلة اتصال','تأكد من الإنترنت وجرّب مرة تانية.'],
  unsupported:['ما لقيت فيديو أو صوت بهالرابط','تأكد إنه رابط المنشور نفسه، مو رابط الصفحة أو الحساب.'],
  engine:['صار خلل بالتطبيق','سكّر التطبيق وافتحه. إذا تكرر، انسخ تقرير المشكلة من الإعدادات.'],other:['ما زبطت العملية','تأكد من الرابط وجرّب مرة تانية بعد شوي.']};
-const STAGE={Merger:'عم يدمج الصوت والصورة',ExtractAudio:'عم يحوّل الصوت',Metadata:'عم يحفظ المعلومات',EmbedThumbnail:'عم يضيف الغلاف',ModifyChapters:'عم يقص الإعلانات',EmbedSubtitle:'عم يضيف الترجمة'};
+const STAGE={Merger:'عم يدمج الصوت والصورة',ExtractAudio:'عم يحوّل الصوت',Metadata:'عم يحفظ المعلومات',EmbedThumbnail:'عم يضيف الغلاف',ModifyChapters:'عم يقص الإعلانات',EmbedSubtitle:'عم يضيف الترجمة',SplitChapters:'عم يقسم الفصول'};
 const PRE=[['best','أعلى جودة'],['v2160','4K'],['v1440','2K'],['v1080','1080p'],['v720','720p'],['v480','480p'],['v360','360p'],['mp3','صوت MP3']];
 const SITES=[['Instagram','https://www.instagram.com/'],['Facebook','https://m.facebook.com/'],['X','https://x.com/'],['TikTok','https://www.tiktok.com/']];
 
+const WEB=[['YouTube','https://m.youtube.com/'],['Instagram','https://www.instagram.com/'],['Facebook','https://m.facebook.com/'],['TikTok','https://www.tiktok.com/'],['X','https://x.com/'],['SoundCloud','https://m.soundcloud.com/']];
+const mem={get(){try{return JSON.parse(localStorage.getItem('rec')||'[]')}catch(e){return[]}},set(v){try{localStorage.setItem('rec',JSON.stringify(v))}catch(e){}}};
+let watch=[],watching=false,music={},vault=false,filt='all',word='';
 let S,jobs=[],eng={},sites=[],seq=Date.now()%1e6*10,cur=0,V=null,stack=[],sheet=false,slow,shared='',BRAND='';
 const call=(m,a={})=>Native.call(m,JSON.stringify(a));
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
@@ -175,6 +189,9 @@ const box=()=>sheet?$('#sheet .in'):$('#out');
 
 /* ---------- analyse ---------- */
 function analyze(text,o={}){
+  const many=[...new Set(String(text).match(/https?:\/\/[^\s"'<>]+/g)||[])];
+  if(many.length>1){stack=[];cur=++seq;if(!sheet)$('.brand').classList.add('hide');
+    return show({type:'list',batch:true,title:'روابط متعددة',url:'',thumb:'',count:many.length,items:many.map((u,n)=>({n:n+1,title:u.replace(/^https?:\/\/(www\.)?/,''),url:u,thumb:'',uploader:'',dur:0}))})}
   const m=String(text).match(/https?:\/\/[^\s"'<>]+/), url=(m?m[0]:String(text)).trim();
   if(!url)return;
   if(!o.sub)stack=[];
@@ -205,9 +222,10 @@ function failed(e){
 }
 function show(info){
   clearTimeout(slow);
+  if(!info.batch&&analyze.last){const u=info.page||info.url;mem.set([{u,t:info.type==='search'?info.url:info.title||u},...mem.get().filter(x=>x.u!==u)].slice(0,12))}
   if(info.type==='video'){
     const mp=info.video.findIndex(v=>v.res&&v.res<=1080);
-    V={info,kind:info.video.length?'video':'audio',v:Math.max(0,mp),a:0,all:false,opt:false,name:info.title,from:'',to:'',sub:'',trk:''};
+    V={info,kind:info.video.length?'video':'audio',v:Math.max(0,mp),a:0,all:false,opt:false,name:info.title,from:'',to:'',sub:'',trk:'',split:false,at:'',chap:''};
     const m=info.audio.findIndex(a=>a.conv==='mp3'&&a.abr===192);V.a=m<0?0:m;
   }else V={info,sel:new Set(info.type==='list'?info.items.map(x=>x.n):[]),pre:S.quick};
   draw();
@@ -228,11 +246,15 @@ function one(){
   ${i.video.length&&i.audio.length?`<div class="seg"><button data-a="kv" class="${vid?'on':''}">فيديو</button><button data-a="ka" class="${vid?'':'on'}">صوت فقط</button></div>`:''}
   <div>${L.map(row).join('')}</div>
   ${vid&&i.all.length>i.video.length?`<button class="more ${V.all?'on':''}" data-a="all">${ic('chev')} ${V.all?'الجودات المختصرة':`<span>كل الصيغ (<span class="n">${i.all.length}</span>)</span>`}</button>`:''}
-  <button class="more ${V.opt?'on':''}" data-a="opt">${ic('chev')} قص، ترجمة، واسم الملف</button>
+  <button class="more ${V.opt?'on':''}" data-a="opt">${ic('chev')} خيارات: قص، ترجمة، فصول، جدولة</button>
   ${V.opt?`<div class="opt"><div class="f"><span>اسم الملف</span><input type="text" data-k="name" dir="auto" value="${esc(V.name)}" aria-label="اسم الملف"></div>
    ${i.live?'':`<div class="f"><span>قص مقطع<br><span class="mu sm">من – إلى، متل <span class="n">1:20</span></span></span><input type="text" class="t" data-k="from" placeholder="0:00" value="${esc(V.from)}" aria-label="من"><input type="text" class="t" data-k="to" placeholder="${dur(i.dur)||'--:--'}" value="${esc(V.to)}" aria-label="إلى"></div>`}
+   ${(i.chapters||[]).length>1?`<div class="f"><span>نزّل فصل واحد</span><select data-k="chap" aria-label="الفصل"><option value="">الكل</option>${i.chapters.map((c,n)=>`<option value="${n}" ${V.chap===String(n)?'selected':''}>${esc(c.t)} (${dur(c.s)||'0:00'})</option>`).join('')}</select></div>
+   <div class="f"><span>ملف لكل فصل<br><span class="mu sm">بمجلد واحد، <span class="n">${i.chapters.length}</span> فصل</span></span><button class="sw ${V.split?'on':''}" role="switch" aria-checked="${V.split}" data-a="split" aria-label="ملف لكل فصل"></button></div>`:''}
    ${vid&&i.subs.length?`<div class="f"><span>ترجمة مدمجة</span><select data-k="sub" aria-label="الترجمة"><option value="">بدون</option>${i.subs.map(s=>`<option value="${esc(s.lang)}" ${V.sub===s.lang?'selected':''}>${esc(s.name)}${s.auto?' (تلقائية)':''}</option>`).join('')}</select></div>`:''}
-   ${vid&&i.tracks.length&&p&&p.aid?`<div class="f"><span>لغة الصوت</span><select data-k="trk" aria-label="لغة الصوت">${i.tracks.map(t=>`<option value="${esc(t.id)}" ${(V.trk?V.trk===t.id:t.main)?'selected':''}>${esc(t.lang)}</option>`).join('')}</select></div>`:''}</div>`:''}
+   ${vid&&i.tracks.length&&p&&p.aid?`<div class="f"><span>لغة الصوت</span><select data-k="trk" aria-label="لغة الصوت">${i.tracks.map(t=>`<option value="${esc(t.id)}" ${(V.trk?V.trk===t.id:t.main)?'selected':''}>${esc(t.lang)}</option>`).join('')}</select></div>`:''}
+   <div class="f"><span>ابدأ بوقت محدد</span><input type="datetime-local" data-k="at" value="${esc(V.at)}" aria-label="وقت البدء"></div>
+   <div class="f" style="justify-content:flex-start">${i.thumb?'<button class="btn sml alt" data-a="xthumb">احفظ الصورة</button>':''}${V.sub?'<button class="btn sml alt" data-a="xsub">ترجمة فقط SRT</button>':''}</div></div>`:''}
   ${i.inlist?`<button class="more" data-a="plist">${ic('list')} هالرابط من قائمة تشغيل. افتح القائمة كلها</button>`:''}
   <div class="foot"><button class="btn" data-a="dl">${ic('down')}<span>نزّل ${p?(vid?`<span class="n">${res(p.res)}</span>`:`<span class="n">${esc(p.codec)}</span>`):''}${est?` · ${size(est,p.approx||!!clip)}`:''}</span></button></div>`;
 }
@@ -241,7 +263,7 @@ function many(){
   return `<div class="head">${s?'':th(i.thumb)}<div style="flex:1;min-width:0"><div class="ttl" dir="auto">${s?'نتائج البحث':esc(i.title)}</div><div class="mu sm">${s?'اضغط على نتيجة لتشوف جوداتها':`<span class="n">${i.items.length}</span> عنصر${i.count>i.items.length?` من أصل <span class="n">${i.count}</span>`:''}`}</div></div></div>
   ${s?'':`<button class="it" data-a="selall"><span class="ck ${n===i.items.length?'on':''}">${ic('ok')}</span><b>تحديد الكل</b></button>`}
   <div>${i.items.map(x=>`<div class="it">${s?'':`<button class="ck ${V.sel.has(x.n)?'on':''}" data-a="sel" data-n="${x.n}" aria-label="تحديد">${ic('ok')}</button>`}<button class="it" style="padding:0;flex:1;min-width:0" data-a="${x.index?'sel':'open1'}" data-n="${x.n}">${th(x.thumb,x.dur)}<span style="flex:1;min-width:0"><span class="ttl" style="font-size:14px" dir="auto">${esc(x.title)}</span><span class="mu sm" dir="auto">${esc(x.uploader)}</span></span></button></div>`).join('')}</div>
-  ${s?'':`<div class="foot"><div class="f" style="padding-top:0"><span>الجودة للكل</span><select data-k="pre" aria-label="الجودة">${PRE.map(p=>`<option value="${p[0]}" ${V.pre===p[0]?'selected':''}>${p[1]}</option>`).join('')}</select></div><button class="btn" data-a="dlall" ${n?'':'disabled'}>${ic('down')}<span>نزّل المحدد (<span class="n">${n}</span>)</span></button></div>`}`;
+  ${s?'':`<div class="foot"><div class="f" style="padding-top:0"><span>الجودة للكل</span><select data-k="pre" aria-label="الجودة">${PRE.map(p=>`<option value="${p[0]}" ${V.pre===p[0]?'selected':''}>${p[1]}</option>`).join('')}</select></div><button class="btn" data-a="dlall" ${n?'':'disabled'}>${ic('down')}<span>نزّل المحدد (<span class="n">${n}</span>)</span></button>${i.batch?'':`<button class="btn alt" style="margin-top:8px" data-a="follow">${watch.some(w=>w.url===i.url)?'متابَعة ✓':'تابع الجديد ونزّله تلقائياً'}</button>`}</div>`}`;
 }
 const byPre=p=>p==='mp3'?{kind:'audio',preset:'mp3',fmt:{conv:'mp3',abr:192}}:{kind:'video',preset:p,fmt:{}};
 function download(){
@@ -252,6 +274,10 @@ function download(){
     if(isNaN(a)||Number.isNaN(z)||(z!==null&&z<=a)||(i.dur&&a>=i.dur)){V.opt=true;draw();toast('وقت القص مو مظبوط. اكتبه متل 1:20');return}
     j.trim=[a,z]}
   if(V.sub&&V.kind==='video')j.subs=[V.sub];
+  if(V.split&&!j.trim)j.split=true;
+  if(V.at){const t=new Date(V.at).getTime();if(!(t>Date.now())){toast('الوقت المحدد مرق. اختار وقت جاي');return}j.at=t}
+  const id=x=>x.kind+'|'+x.url+'|'+(x.kind==='audio'?(x.fmt&&(x.fmt.codec+x.fmt.abr)):x.res)+'|'+JSON.stringify(x.trim||0)+!!x.split;
+  if(!V.dup&&jobs.some(x=>x.state!=='err'&&!x.priv&&id(x)===id(j))){V.dup=true;toast('هاد نازل عندك من قبل. اضغط مرة تانية إذا بدك ياه كمان');return}
   call('enqueue',{jobs:[j]});
 }
 
@@ -259,20 +285,33 @@ function download(){
 const prog=j=>j.total?Math.min(100,j.got/j.total*100):0;
 function jobBody(j){
   const r=j.state==='run',w=j.state==='queue',P=j.state==='pause',d=j.state==='done',e=j.state==='err',pc=prog(j);
-  const q=j.kind==='audio'?esc((j.ext||(j.fmt&&j.fmt.codec)||'MP3').toUpperCase()):res(j.res);
-  let h=`<div class="top">${th(j.thumb,j.dur)}<div style="flex:1;min-width:0"><div class="ttl" dir="auto">${esc(j.title||j.url)}</div><div class="mu sm">${j.res||j.kind==='audio'?`<span class="n">${q}</span>`:''}${d?` · ${size(j.size)}`:''}</div></div></div>`;
+  const q=j.kind==='thumb'?'صورة':j.kind==='subs'?'ترجمة':j.kind==='conv'?'MP3':j.kind==='audio'?esc((j.ext||(j.fmt&&j.fmt.codec)||'MP3').toUpperCase()):res(j.res);
+  let h=`<div class="top">${th(j.thumb,j.dur)}<div style="flex:1;min-width:0"><div class="ttl" dir="auto">${esc(j.title||j.url)}</div><div class="mu sm">${j.res||j.kind!=='video'?`<span class="n">${q}</span>`:''}${j.files?` · <span class="n">${j.files.length}</span> فصل`:''}${j.from?` · ${esc(j.from)}`:''}${d?` · ${size(j.size)}`:''}</div></div></div>`;
   if(r||P){const ind=r&&(!j.total||j.stage);
     h+=`<div class="bar ${ind?'ind':''}"><u style="width:${pc}%"></u></div><div class="ln"><span>${P?'متوقف':j.stage?STAGE[j.stage]||'عم يجهّز الملف':j.got?`<span class="n">${j.total?pc.toFixed(0)+'%':''}</span> ${size(j.got)}${j.total?` من ${size(j.total)}`:''}`:'عم يتصل…'}</span><span class="n">${r&&j.speed?(j.speed/1048576).toFixed(1)+' MB/s'+(j.eta?' · '+dur(j.eta):''):''}</span></div>`}
-  if(w)h+=`<div class="ln" style="margin-top:8px"><span>بالدور</span></div>`;
+  if(w)h+=`<div class="ln" style="margin-top:8px"><span>${j.at>Date.now()?'مجدول: '+new Date(j.at).toLocaleString('ar-SY-u-nu-latn',{weekday:'long',hour:'numeric',minute:'2-digit',day:'numeric',month:'numeric'}):'بالدور'}</span></div>`;
   if(e){const x=ERR[j.code]||ERR.other;h+=`<div class="sm" style="margin-top:8px"><b class="bad">${x[0]}</b><div class="mu">${x[1]}</div></div>`}
-  h+='<div class="acts">'+(d?`<button class="btn sml" data-j="open">${ic('play')} افتح</button><button class="btn sml alt" data-j="share">${ic('share')} شارك</button><button class="ic" data-j="del" aria-label="حذف">${ic('bin')}</button>`
+  h+='<div class="acts">'+(d?`<button class="btn sml" data-j="play">${ic('play')} ${/^(jpg|srt)$/.test(j.ext)?'افتح':'شغّل'}</button>${j.priv?'':`<button class="btn sml alt" data-j="share">${ic('share')} شارك</button>`}<button class="ic" data-j="menu" aria-label="خيارات">${ic('more')}</button><button class="ic" data-j="del" aria-label="حذف">${ic('bin')}</button>`
     :(r||w?`<button class="btn sml alt" data-j="pause">${ic('pause')} إيقاف</button>`:`<button class="btn sml" data-j="resume">${ic(e?'retry':'play')} ${e?'جرّب مرة تانية':'كمّل'}</button>`)+`<button class="ic" data-j="remove" aria-label="إلغاء">${ic('x')}</button>`)+'</div>';
   return h;
+}
+const isA=j=>/^(audio|conv)$/.test(j.kind);
+const seen=j=>!!j.priv===vault&&(vault||filt==='all'||(filt==='audio'?isA(j):filt==='video'?j.kind==='video':/run|queue|pause/.test(j.state)))&&(!word||(j.title||j.url||'').toLowerCase().includes(word));
+function drawMus(){
+  const m=music,e=$('#mus');if(!e)return;clearInterval(drawMus.t);
+  if(!m.on){e.innerHTML='';return}
+  e.innerHTML=`<input type="range" id="seek" min="0" max="${m.dur||1}" value="${m.pos}" aria-label="موضع التشغيل"><div id="mini"><div class="ttl" dir="auto">${esc(m.title)}</div><span dir="ltr" style="display:flex"><button class="ic" data-m="prev" aria-label="السابق">${ic('prev')}</button><button class="ic" data-m="toggle" aria-label="تشغيل أو إيقاف">${ic(m.play?'pause':'play')}</button><button class="ic" data-m="next" aria-label="التالي">${ic('next')}</button></span><button class="ic" data-m="stop" aria-label="إغلاق">${ic('x')}</button></div>`;
+  if(m.play)drawMus.t=setInterval(()=>{m.pos++;const k=$('#seek');if(k&&document.activeElement!==k)k.value=m.pos},1000);
 }
 function drawJobs(){
   const c=jobs.filter(j=>/run|queue/.test(j.state)).length,n=$('#nav');
   if(n){const b=n.children[1];b.querySelector('i')&&b.querySelector('i').remove();if(c)b.insertAdjacentHTML('beforeend',`<i>${c}</i>`)}
-  $('#p-jobs').innerHTML=`<h1>التنزيلات</h1>`+(jobs.length?jobs.map(j=>`<section class="job" data-id="${j.id}">${jobBody(j)}</section>`).join(''):`<div class="empty">${ic('down')}<b>ما في تنزيلات لسا</b><div>شارك أي رابط مع <span class="n">YNNIA Drop</span> وبيظهر هون.</div></div>`);
+  const p=$('#p-jobs');
+  if(!$('#jl'))p.innerHTML=`<h1>التنزيلات</h1><input class="find" id="jf" placeholder="ابحث بالتنزيلات" autocomplete="off" aria-label="ابحث بالتنزيلات"><div class="tools"><div class="chips" id="jc"></div><button class="ic" data-a="vault" id="vb" aria-label="الخزنة الخاصة">${ic('lock')}</button></div><div id="jl"></div>`;
+  $('#jc').innerHTML=(vault?[]:[['all','الكل'],['video','فيديو'],['audio','صوت'],['live','قيد التنزيل']]).map(x=>`<button class="chip ${filt===x[0]?'on':''}" data-filt="${x[0]}">${x[1]}</button>`).join('')||'<b>الخزنة الخاصة</b>';
+  $('#vb').style.color=vault?'var(--ac2)':'';
+  const L=jobs.filter(seen);
+  $('#jl').innerHTML=L.length?L.map(j=>`<section class="job" data-id="${j.id}">${jobBody(j)}</section>`).join(''):`<div class="empty">${ic(vault?'lock':'down')}<b>${vault?'الخزنة فاضية':word||filt!=='all'?'ما في نتائج':'ما في تنزيلات لسا'}</b><div>${vault?'من خيارات أي ملف اختار "خبّيه بالخزنة".':word||filt!=='all'?'':'شارك أي رابط مع <span class="n">YNNIA Drop</span> وبيظهر هون.'}</div></div>`;
 }
 function upJob(j){
   const k=jobs.findIndex(x=>x.id===j.id);if(k<0)return;
@@ -338,8 +377,11 @@ function drawSet(){
   <h2>التنزيل</h2><div class="opt">${se('quick','جودة "تنزيل فوري"',PRE,'لزر المشاركة السريع والقوائم')}
   <div class="f"><span>المجلد<br><span class="mu sm">داخل <span class="n">Download</span></span></span><input type="text" data-s="dir" value="${esc(S.dir)}" dir="ltr" aria-label="المجلد"></div>
   ${se('par','تنزيلات بنفس الوقت',[1,2,3,4,5].map(x=>[x,x]))}${se('frag','اتصالات لكل ملف',[1,2,4,8,12].map(x=>[x,x]),'أكتر = أسرع، بس بعض المواقع بتحد')}
-  ${se('rate','حد السرعة',[[0,'بدون حد'],[512,'0.5 MB/s'],[1024,'1 MB/s'],[3072,'3 MB/s'],[8192,'8 MB/s']])}${sw('wifi','Wi-Fi فقط')}</div>
-  <h2>الملفات</h2><div class="opt">${sw('cover','غلاف للملفات الصوتية')}${sw('meta','حفظ معلومات الملف','العنوان والقناة والفصول')}${sw('srt','ملف ترجمة منفصل','SRT جنب الفيديو')}${sw('sponsor','قص الإعلانات المدمجة','ليوتيوب، عن طريق SponsorBlock')}</div>
+  ${se('rate','حد السرعة',[[0,'بدون حد'],[512,'0.5 MB/s'],[1024,'1 MB/s'],[3072,'3 MB/s'],[8192,'8 MB/s']])}${sw('wifi','Wi-Fi فقط')}
+  <div class="f"><span>Proxy<br><span class="mu sm">اختياري، متل <span class="n">socks5://host:port</span></span></span><input type="text" data-s="proxy" value="${esc(S.proxy)}" dir="ltr" aria-label="Proxy"></div></div>
+  <h2>المتابعة</h2><div class="opt">${watch.map((w,n)=>`<div class="f"><span style="min-width:0"><span class="ttl" style="-webkit-line-clamp:1" dir="auto">${esc(w.title)}</span><span class="mu sm">${(PRE.find(p=>p[0]===w.pre)||['',''])[1]}${w.bad?' · آخر فحص ما زبط':''}</span></span><button class="btn sml alt" data-unw="${n}">إلغاء</button></div>`).join('')||'<div class="f"><span class="mu sm">حط رابط قناة أو قائمة، واضغط "تابع الجديد"، وكل فيديو جديد بينزل لحاله.</span></div>'}
+  ${watch.length?se('watchh','وقت الفحص',[[3,'كل 3 ساعات'],[6,'كل 6 ساعات'],[12,'كل 12 ساعة'],[24,'كل يوم']])+`<div class="f"><span class="mu sm">${watching?'عم نفحص…':''}</span><button class="btn sml alt" data-a="watchnow" ${watching?'disabled':''}>افحص هلق</button></div>`:''}</div>
+  <h2>الملفات</h2><div class="opt">${se('tpl','اسم الملف',[['t','العنوان'],['ch','القناة - العنوان']])}${sw('bysite','مجلد لكل موقع')}${sw('cover','غلاف للملفات الصوتية')}${sw('meta','حفظ معلومات الملف','العنوان والقناة والفصول')}${sw('srt','ملف ترجمة منفصل','SRT جنب الفيديو')}${sw('sponsor','قص الإعلانات المدمجة','ليوتيوب، عن طريق SponsorBlock')}</div>
   <h2>تسجيل الدخول</h2><div class="opt">${SITES.map(s=>`<div class="f"><span class="n" style="text-align:right">${s[0]}</span><button class="btn sml alt" data-login="${s[1]}">${sites.includes(s[1])?'مسجّل ✓':'دخول'}</button></div>`).join('')}
   <div class="f"><span class="mu sm">للمحتوى اللي حسابك مخوّل يشوفه. البيانات بتضل جوّا موبايلك.</span>${sites.length?'<button class="btn sml alt" data-a="logout">مسح</button>':''}</div></div>
   <h2>التطبيق</h2><div class="opt">${se('theme','المظهر',[['dark','غامق'],['light','فاتح']])}${sw('appupd','تحديث تلقائي','بينزّل النسخة الجديدة لحاله على Wi-Fi، وبتأكد التثبيت بكبسة')}<div class="f" id="aps">${appRow()}</div>
@@ -363,7 +405,9 @@ function tab(t){
   ['home','jobs','set'].forEach((x,n)=>{$('#p-'+x).classList.toggle('on',x===t);$('#nav').children[n].classList.toggle('on',x===t)});
   if(t==='jobs')drawJobs();if(t==='set')drawSet();tab.cur=t;
 }
-const hint=()=>{$('.brand').classList.remove('hide');$('#out').innerHTML=`<div class="hint"><div>${ic('share')}<span><b>من أي تطبيق: مشاركة، وبعدها "اختر الجودة"</b><br><span class="mu">بتطلعلك الجودات والأحجام فوق التطبيق نفسه.</span></span></div><div>${ic('flash')}<span><b>مشاركة، وبعدها "تنزيل فوري"</b><br><span class="mu">بيبلّش بالجودة المحددة بالإعدادات بدون أي سؤال.</span></span></div><div>${ic('list')}<span><b>قوائم وقنوات كاملة</b><br><span class="mu">حط رابط القائمة ونقّي اللي بدك ياه.</span></span></div></div>`};
+const hint=()=>{$('.brand').classList.remove('hide');const R=mem.get().slice(0,5);$('#out').innerHTML=`<div class="chips">${WEB.map(w=>`<button class="chip n" data-web="${w[1]}">${w[0]}</button>`).join('')}<button class="chip" data-web="">المتصفح</button></div>`
+  +(R.length?`<h2>آخر الروابط</h2>${R.map((x,n)=>`<button class="rec" data-rec="${n}">${ic('retry')}<span dir="auto">${esc(x.t)}</span></button>`).join('')}<button class="more" style="padding-inline:0" data-a="clr">امسح السجل</button>`:'')
+  +`<div class="hint"><div>${ic('share')}<span><b>من أي تطبيق: مشاركة، وبعدها "اختر الجودة"</b><br><span class="mu">بتطلعلك الجودات والأحجام فوق التطبيق نفسه.</span></span></div><div>${ic('flash')}<span><b>مشاركة، وبعدها "تنزيل فوري"</b><br><span class="mu">بيبلّش بالجودة المحددة بالإعدادات بدون أي سؤال.</span></span></div><div>${ic('list')}<span><b>قوائم وقنوات كاملة</b><br><span class="mu">حط رابط القائمة ونقّي اللي بدك ياه.</span></span></div></div>`};
 
 window.N={
   on(e){
@@ -371,6 +415,8 @@ window.N={
     else if(e.t==='info'&&e.id===cur)show(e.info);
     else if(e.t==='fail'&&e.id===cur){if(!heal(e))failed(e)}
     else if(e.t==='lic')onLic(e);
+    else if(e.t==='music'){music=e;drawMus()}
+    else if(e.t==='watch'){watch=e.list;watching=e.active;if(tab.cur==='set'&&!/INPUT|SELECT/.test(document.activeElement.tagName))drawSet();if(V&&V.info.type==='list')draw()}
     else if(e.t==='app')onApp(e);
     else if(e.t==='jobs'){jobs=e.jobs;if(!sheet)drawJobs()}
     else if(e.t==='job'){if(!sheet)upJob(e.job)}
@@ -382,26 +428,40 @@ window.N={
   },
   resume(s){sites=s;if(tab.cur==='set')drawSet()},
   tab(t){tab(t)},
+  vault(v){if(vault!==v&&!sheet){vault=v;word='';const i=$('#jf');if(i)i.value='';drawJobs()}},
   back(){
     if(!lic.ok)return false;
     if(stack.length&&(sheet||tab.cur==='home')){V=stack.pop();draw();return true}
     if(sheet)return false;
+    if(vault){N.vault(false);return true}
     if(tab.cur!=='home'){tab('home');return true}
     if(V||cur){cur=0;V=null;$('#q').value='';hint();return true}
     return false;
   }
 };
 document.addEventListener('click',ev=>{
-  const b=ev.target.closest('[data-a],[data-j],[data-s],[data-login],[data-t]');if(!b)return;const a=b.dataset.a,n=+b.dataset.n;
+  const b=ev.target.closest('[data-filt],[data-unw],[data-m],[data-web],[data-rec],[data-a],[data-j],[data-s],[data-login],[data-t]');if(!b)return;const a=b.dataset.a,n=+b.dataset.n;
   if(b.dataset.t)return tab(b.dataset.t);
+  if(b.dataset.filt){filt=b.dataset.filt;return drawJobs()}
+  if(b.dataset.m)return call('music',{a:b.dataset.m});
+  if(b.dataset.web!==undefined)return call('browse',{url:b.dataset.web});
+  if(b.dataset.rec){const x=mem.get()[+b.dataset.rec];if(x){$('#q').value=x.u;analyze(x.u)}return}
+  if(b.dataset.unw)return call('unwatch',{url:watch[+b.dataset.unw].url});
   if(b.dataset.login)return call('login',{url:b.dataset.login});
   if(b.dataset.j){const s=b.closest('.job'),id=+s.dataset.id,k=b.dataset.j;
     if(k==='del'){s.querySelector('.acts').innerHTML=`<button class="btn sml" data-j="delete" style="background:var(--errbg);color:var(--err)">احذف الملف</button><button class="btn sml alt" data-j="remove">من القائمة فقط</button><button class="ic" data-j="no" aria-label="تراجع">${ic('x')}</button>`;return}
+    if(k==='menu'){const j=jobs.find(x=>x.id===id);s.querySelector('.acts').innerHTML=(j.kind==='video'&&!j.files&&!j.priv?'<button class="btn sml alt" data-j="mp3">حوّله MP3</button>':'')+(j.priv?'':'<button class="btn sml alt" data-j="open">ببرنامج تاني</button>')+(j.files?'':`<button class="btn sml alt" data-j="${j.priv?'unhide':'hide'}">${j.priv?'رجّعه للتنزيلات':'خبّيه بالخزنة'}</button>`)+`<button class="btn sml alt" data-j="link">انسخ الرابط</button><button class="ic" data-j="no" aria-label="رجوع">${ic('x')}</button>`;return}
+    if(k==='link'){call('copy',{text:jobs.find(x=>x.id===id).url});toast('انتسخ الرابط');return drawJobs()}
+    if(k==='hide')toast('بينقل للخزنة. إذا حذفت التطبيق بينحذف معها');
     if(k==='no')return drawJobs();return call('act',{id,a:k})}
   if(b.dataset.s){if(b.classList.contains('sw')){setv(b.dataset.s,!S[b.dataset.s]);b.classList.toggle('on');b.setAttribute('aria-checked',S[b.dataset.s])}return}
   ({v(){V.v=n;draw()},au(){V.a=n;draw()},kv(){V.kind='video';draw()},ka(){V.kind='audio';draw()},
     all(){const p=pick();V.all=!V.all;const k=(V.all?V.info.all:V.info.video).findIndex(x=>x.id===p.id);V.v=Math.max(0,k);draw()},
     opt(){V.opt=!V.opt;draw()},plist(){stack.push(V);analyze(V.info.url,{playlist:true,sub:true})},up(){N.back()},dl:download,
+    split(){V.split=!V.split;draw()},vault(){vault?N.vault(false):call('vault')},watchnow(){call('watchnow')},clr(){mem.set([]);hint()},
+    xthumb(){const i=V.info;call('enqueue',{jobs:[{url:i.page||i.url,title:(V.name||'').trim()||i.title,thumb:i.thumb,kind:'thumb'}]})},
+    xsub(){const i=V.info;call('enqueue',{jobs:[{url:i.page||i.url,title:(V.name||'').trim()||i.title,thumb:i.thumb||'',kind:'subs',subs:[V.sub]}]})},
+    follow(){const i=V.info;if(watch.some(w=>w.url===i.url))call('unwatch',{url:i.url});else{call('watch',{url:i.url,title:i.title,pre:V.pre,seen:i.items.map(x=>x.url)});toast('صارت متابَعة. الجديد بس رح ينزل لحاله')}},
     sel(){V.sel.has(n)?V.sel.delete(n):V.sel.add(n);draw()},selall(){const i=V.info;V.sel=V.sel.size===i.items.length?new Set():new Set(i.items.map(x=>x.n));draw()},
     open1(){const x=V.info.items.find(x=>x.n===n);stack.push(V);analyze(x.url,{sub:true})},
     dlall(){const i=V.info;call('enqueue',{jobs:i.items.filter(x=>V.sel.has(x.n)).reverse().map(x=>({url:x.url,index:x.index||undefined,title:x.title||'',thumb:x.thumb||'',dur:x.dur||0,...byPre(V.pre)})).reverse()})},
@@ -412,13 +472,16 @@ document.addEventListener('click',ev=>{
     lic(){const e=$('#lic');e.textContent='YNNIA Drop is distributed under GPL-3.0.\nIt includes open-source components:\n\nyoutubedl-android (GPL-3.0)\nyt-dlp (Unlicense)\nFFmpeg (GPL)\nPython (PSF)\nQuickJS (MIT)\nMutagen (GPL-2.0+)\nIBM Plex Sans Arabic (OFL)';e.classList.toggle('hide');e.scrollIntoView()},logs(){call('copy',{text:Native.logs()});toast('انتسخ التقرير')}}[a]||(()=>{}))();
 });
 document.addEventListener('keydown',e=>{if(e.target.id==='lc'&&e.key==='Enter')call('license',{code:e.target.value})});
-document.addEventListener('input',e=>{if(e.target.id==='lc'){lockHtml.v=e.target.value=fmtc(e.target.value);return}const k=e.target.dataset.k;if(!k||!V)return;V[k]=e.target.value;
+document.addEventListener('input',e=>{if(e.target.id==='lc'){lockHtml.v=e.target.value=fmtc(e.target.value);return}const k=e.target.dataset.k;if(e.target.id==='jf'){word=e.target.value.trim().toLowerCase();return drawJobs()}if(!k||!V)return;V[k]=e.target.value;
   if(/^(from|to)$/.test(k)){const t=document.createElement('div');t.innerHTML=one();$('[data-a=dl] span').replaceWith(t.querySelector('[data-a=dl] span'))}});
 document.addEventListener('change',e=>{const k=e.target.dataset.k,s=e.target.dataset.s;
-  if(s)setv(s,/^(par|frag|rate)$/.test(s)?+e.target.value:s==='dir'?e.target.value.trim()||'YNNIA Drop':e.target.value)});
+  if(e.target.id==='seek')return call('music',{a:'seek',to:+e.target.value});
+  if(k==='chap'&&V){const c=V.info.chapters[+e.target.value];V.chap=e.target.value;V.from=V.chap===''?'':dur(c.s)||'0:00';V.to=V.chap===''?'':dur(c.e);V.split=false;draw()}
+  if(k==='sub'&&V)draw();
+  if(s)setv(s,/^(par|frag|rate|watchh)$/.test(s)?+e.target.value:s==='dir'?e.target.value.trim()||'YNNIA Drop':e.target.value)});
 
 (function(){
-  const b=JSON.parse(Native.boot());S=b.settings;jobs=b.jobs;eng={state:b.state,ver:b.ver,pct:b.pct};sites=b.sites;sheet=b.sheet;lic=b.lic;app=b.app;shared=b.shared;
+  const b=JSON.parse(Native.boot());S=b.settings;jobs=b.jobs;eng={state:b.state,ver:b.ver,pct:b.pct};sites=b.sites;sheet=b.sheet;lic=b.lic;app=b.app;shared=b.shared;watch=b.watch;music=b.music;
   theme();BRAND=$('.brand').outerHTML.replace(/id="([tb]\d+)"/g,'id="k$1"').replace(/url\(#/g,'url(#k');call('up');
   if(sheet){
     document.body.className='sh';$('#app').remove();
@@ -432,7 +495,7 @@ document.addEventListener('change',e=>{const k=e.target.dataset.k,s=e.target.dat
   $('#paste').innerHTML=ic('paste');$('#go').innerHTML=ic('go');
   $('#paste').onclick=()=>{const t=Native.clip().trim();if(!t)return toast('الحافظة فاضية');$('#q').value=t;analyze(t)};
   $('#ask').onsubmit=e=>{e.preventDefault();analyze($('#q').value)};
-  hint();engine();drawJobs();tab(b.tab==='jobs'?'jobs':'home');onApp(app);locked();
+  hint();engine();drawMus();drawJobs();tab(b.tab==='jobs'?'jobs':'home');onApp(app);locked();
 })();
 </script>
 </body>

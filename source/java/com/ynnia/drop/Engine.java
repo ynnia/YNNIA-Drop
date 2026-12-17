@@ -159,7 +159,8 @@ final class Engine {
         File tmp = App.me.getCacheDir();
         tmp.mkdirs();
         JSONObject cfg = new JSONObject().put("cache", new File(tmp, "yt").getPath()).put("ffmpeg", lib + "/libffmpeg.so")
-                .put("qjs", lib + "/libqjs.so").put("python", lib + "/libpython.so").put("cookies", cookies().getPath());
+                .put("qjs", lib + "/libqjs.so").put("python", lib + "/libpython.so").put("cookies", cookies().getPath())
+                .put("proxy", App.settings().optString("proxy"));
         Map<String, String> e = b.environment();
         e.put("LD_LIBRARY_PATH", r + "/py/usr/lib:" + r + "/ff/usr/lib");
         e.put("SSL_CERT_FILE", r + "/py/usr/etc/tls/cert.pem");
@@ -198,9 +199,15 @@ final class Engine {
         p.destroy();
     }
 
+    /** Requests with a negative id belong to the channel watcher, the rest to the screens. */
+    private static void deliver(JSONObject o) {
+        if (o.optInt("id") < 0) Watch.result(o);
+        else Hub.emit(o);
+    }
+
     private static void failWaiting() {
         synchronized (waiting) {
-            for (Integer i : waiting.keySet()) Hub.emit(Hub.ev("fail", "id", i, "code", "engine", "msg", "engine stopped"));
+            for (Integer i : waiting.keySet()) deliver(Hub.ev("fail", "id", i, "code", "engine", "msg", "engine stopped"));
             waiting.clear();
         }
     }
@@ -229,7 +236,7 @@ final class Engine {
                         synchronized (waiting) {
                             waiting.remove(o.optInt("id"));
                         }
-                        Hub.emit(o);
+                        deliver(o);
                     }
                 } catch (Exception e) {
                     log("serve: " + e);
@@ -269,7 +276,7 @@ final class Engine {
         if ("dead".equals(state)) boot();
     }
 
-    private static void restart() {
+    static void restart() {
         Process old;
         synchronized (waiting) {
             old = serve;

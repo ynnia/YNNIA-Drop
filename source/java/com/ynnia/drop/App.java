@@ -17,6 +17,7 @@ public class App extends Application {
         Engine.boot();
         License.refresh();
         Updater.onStart();
+        Later.arm();
     }
 
     static SharedPreferences prefs() {
@@ -27,7 +28,8 @@ public class App extends Application {
         JSONObject d = new JSONObject();
         try {
             d.put("dir", "YNNIA Drop").put("par", 2).put("frag", 4).put("wifi", false).put("quick", "v1080").put("cover", true)
-                    .put("meta", true).put("sponsor", false).put("srt", false).put("rate", 0).put("theme", "dark").put("appupd", true);
+                    .put("meta", true).put("sponsor", false).put("srt", false).put("rate", 0).put("theme", "dark").put("appupd", true)
+                    .put("proxy", "").put("tpl", "t").put("bysite", false).put("watchh", 12);
             JSONObject s = new JSONObject(prefs().getString("s", "{}"));
             java.util.Iterator<String> k = s.keys();
             while (k.hasNext()) {
